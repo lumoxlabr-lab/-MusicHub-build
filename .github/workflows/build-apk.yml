@@ -1,0 +1,49 @@
+
+name: Build MusicHub APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Find and unpack source
+        run: |
+          SOURCE_ZIP="$(find . -maxdepth 1 -name 'MusicHub-Enhanced-source*.zip' -print -quit)"
+          test -n "$SOURCE_ZIP"
+          unzip -q "$SOURCE_ZIP" -d source
+
+      - name: Build and test
+        working-directory: source/MusicHub-3cebb0d7c62ec90e28f8c0405a32adf0735044cb
+        run: |
+          bash gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MusicHub-debug-APK
+          path: source/MusicHub-3cebb0d7c62ec90e28f8c0405a32adf0735044cb/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 7
